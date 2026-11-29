@@ -1,0 +1,12 @@
+# Dataset
+00_Datasets/*.zip
+00_Datasets/*.csv
+
+# Entornos y caché
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Archivos temporales
+.DS_Store
+Thumbs.db

@@ -1,136 +1,164 @@
-# Proyecto Integrador: Detección de fraude en transacciones — IEEE-CIS | Izipay
+# Proyecto Izipay — Detección de fraude con Machine Learning
 
-Proyecto de analítica y aprendizaje automático orientado al análisis y detección de transacciones potencialmente fraudulentas, utilizando el conjunto de datos **IEEE-CIS Fraud Detection**. El trabajo integra análisis exploratorio, preparación de datos, modelado predictivo, evaluación económica e interpretabilidad.
+## 1. Descripción
 
-## Objetivo
+Proyecto académico de detección de transacciones fraudulentas basado en el conjunto **IEEE-CIS Fraud Detection** de Kaggle. Se comparan tres configuraciones de XGBoost:
 
-Desarrollar y comparar enfoques de detección de fraude que permitan identificar transacciones de mayor riesgo y analizar sus implicancias operativas y económicas para un contexto de adquirencia/pagos como Izipay.
+1. **XGBoost completo**.
+2. **XGBoost estricto sin Isolation Forest (IF)**.
+3. **XGBoost estricto + Isolation Forest (IF)**.
 
-## Contenido del repositorio
+El trabajo incluye análisis exploratorio, preprocesamiento, modelamiento, evaluación, interpretabilidad, calibración probabilística y simulación económica de políticas de decisión de tres acciones: aprobar, enviar a OTP o bloquear.
 
-| Ruta / archivo | Descripción |
-|---|---|
-| `01_Preprocesamiento.ipynb` | Integración de transacciones e identidad, análisis exploratorio, revisión de calidad, tratamiento de variables faltantes y redundantes, separación de variables y generación de artefactos. |
-| `02_Modelado.ipynb` | Optimización de hiperparámetros con Optuna, entrenamiento y comparación de XGBoost e Isolation Forest, ablación de señales, calibración de umbrales, evaluación predictiva y económica, bootstrap y persistencia de modelos. |
-| `03_Interpretabilidad y análisis operativo.ipynb` | Interpretabilidad SHAP para una muestra reproducible de validación, evaluación de calibración mediante Brier Score y curvas de ganancias acumuladas y Lift. Consume los artefactos del Notebook 2; no vuelve a entrenar los modelos. |
-| `04_Interpretabilidad SHAP complementaria.ipynb` | Análisis SHAP complementario: importancia agrupada por variable original, dirección de contribuciones, dependencia, familias de variables y explicaciones locales. No reentrena ni reemplaza la evaluación principal. |
-| `Informe_Integrador_Izipay.docx` | Informe del proyecto integrador. |
-| `00_Datasets/` | Ubicación local del ZIP original del conjunto IEEE-CIS. El dataset no se versiona en GitHub. |
-| `artifacts_preprocesamiento/` | Datos procesados, metadatos, tablas y gráficos generados por el Notebook 1. |
-| `artifacts_modelado/` | Modelos persistidos, predicciones, métricas, umbrales, tablas y gráficos de evaluación generados por los notebooks posteriores. |
+> **Alcance:** la aplicación a Izipay es un caso de uso académico. Los costos, tipo de cambio y reglas de decisión son supuestos de simulación; no son parámetros operativos verificados de Izipay.
 
-## Flujo de ejecución
+## 2. Dataset
 
-Ejecutar los notebooks en este orden:
+- Fuente: Kaggle, competencia [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection).
+- Archivo incluido: `00_Datasets/ieee-fraud-detection.zip`.
+- El archivo comprimido contiene `train_transaction.csv`, `train_identity.csv`, `test_transaction.csv`, `test_identity.csv` y `sample_submission.csv`.
+- La evaluación del proyecto se realiza sobre el conjunto etiquetado de entrenamiento de la competencia, con particiones internas de desarrollo, calibración y validación.
 
-1. **Notebook 1 — Preprocesamiento:** carga el dataset original, integra `train_transaction.csv` con `train_identity.csv` mediante `TransactionID`, realiza el análisis exploratorio y guarda los artefactos en `artifacts_preprocesamiento/`.
-2. **Notebook 2 — Modelado:** lee los artefactos del Notebook 1, realiza la optimización y evaluación de los modelos, y guarda los modelos y resultados en `artifacts_modelado/`.
-3. **Notebook 3 — Interpretabilidad y análisis operativo:** utiliza los modelos y resultados persistidos para SHAP, calibración, Brier Score, ganancias y Lift.
-4. **Notebook 4 — SHAP complementario (opcional):** amplía el análisis de interpretabilidad. Puede ejecutarse después del Notebook 2 y utiliza los artefactos ya generados.
+El dataset etiquetado utilizado contiene 590,540 transacciones y 20,663 fraudes (prevalencia aproximada de 3.50%). El conjunto de prueba oficial de Kaggle no tiene etiquetas públicas para calcular métricas supervisadas.
 
-Los notebooks localizan automáticamente la raíz del proyecto y construyen las rutas con `pathlib`. Se recomienda abrir la carpeta raíz `PROYECTO_IZIPAY_VERSION_FINAL` en VS Code y ejecutar cada notebook desde el inicio.
+## 3. Estructura del proyecto
 
-## Datos
+```text
+PROYECTO_IZIPAY_VERSION_FINAL/
+├── 00_Datasets/
+│   └── ieee-fraud-detection.zip
+├── 01_Preprocesamiento.ipynb
+├── 02_Modelado.ipynb
+├── 03_Interpretabilidad_y_analisis_operativo.ipynb
+├── 04_Interpretabilidad_SHAP_complementariaO.ipynb
+├── 05_Calibracion_Probabilistica.ipynb
+├── 06_Evaluacion_Economica_Calibrada.ipynb
+├── 07_Sensibilidad_Economica_y_Restricciones_OTP.ipynb
+├── artifacts_preprocesamiento/
+│   ├── df_modeling.pkl
+│   ├── metadata.json
+│   ├── graficos_eda/
+│   └── tablas_eda/
+└── artifacts_modelado/
+    ├── modelos_finales/
+    ├── analisis_complementario/
+    ├── analisis_complementario_shap/
+    ├── calibracion_probabilistica/
+    ├── evaluacion_economica_calibrada/
+    └── sensibilidad_restricciones/
+```
 
-El proyecto utiliza los archivos originales del conjunto **IEEE-CIS Fraud Detection**:
+El ZIP de entrega conserva también algunas versiones anteriores de notebooks como respaldo. Para reproducir los resultados finales, utiliza los notebooks señalados en la estructura anterior. No ejecutes en paralelo las versiones antiguas y modificadas: algunas escriben en las mismas carpetas de artefactos.
 
-- `train_transaction.csv`
-- `train_identity.csv`
+## 4. Entorno e instalación
 
-Coloca el archivo descargado `ieee-fraud-detection.zip` dentro de `00_Datasets/`, sin necesidad de descomprimirlo manualmente si se mantiene el flujo previsto en el Notebook 1.
+Entorno de referencia de los notebooks complementarios: Python 3.9.12. Los notebooks originales no registran un inventario completo y verificable de versiones de todos los paquetes utilizados. Por ello, `requirements.txt` declara rangos compatibles, no un lockfile exacto.
 
-**El dataset no está incluido en este repositorio de GitHub.** Debe obtenerse por separado desde la fuente correspondiente y utilizarse respetando sus condiciones de acceso y uso. No se deben subir el ZIP ni los CSV al repositorio.
-
-## Entorno y dependencias
-
-Entorno de trabajo utilizado: **Python 3.9.12**, VS Code y Jupyter Notebook.
-
-Bibliotecas utilizadas en los notebooks:
-
-- `numpy`
-- `pandas`
-- `scikit-learn`
-- `xgboost`
-- `optuna`
-- `matplotlib`
-- `seaborn`
-- `joblib`
-- `psutil`
-- `ipython`
-
-Instalación orientativa en el entorno de Python seleccionado para Jupyter:
+Se recomienda crear un entorno virtual limpio con Python 3.9.x:
 
 ```bash
-python -m pip install numpy pandas scikit-learn xgboost optuna matplotlib seaborn joblib psutil ipython
+python -m venv .venv
 ```
 
-Si se desea utilizar almacenamiento Parquet, instalar también un motor compatible, por ejemplo:
+Activación en Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Activación en macOS/Linux:
 
 ```bash
-python -m pip install pyarrow
+source .venv/bin/activate
 ```
 
-El Notebook 1 contempla guardar el conjunto procesado en Parquet cuando el motor está disponible y utilizar Pickle como alternativa. Utiliza el mismo entorno/kernel para ejecutar los notebooks consecutivos.
+Instalación:
 
-## Metodología de modelado
-
-Se comparan cuatro configuraciones:
-
-- **XGBoost completo:** benchmark que utiliza el conjunto amplio de predictores disponibles después del preprocesamiento.
-- **XGBoost estricto sin IF:** utiliza el grupo de variables asignado a XGBoost, sin señales de Isolation Forest.
-- **Isolation Forest (IF):** detector no supervisado de anomalías, entrenado sin utilizar la etiqueta de fraude.
-- **XGBoost estricto + IF:** incorpora al grupo estricto de XGBoost dos señales generadas por Isolation Forest: `IF_anomaly_score` e `IF_anomaly_label`.
-
-La integración IF → XGBoost es una **arquitectura híbrida a nivel de variables (feature-level)**: las señales del detector de anomalías se incorporan como predictores del clasificador. No es un ensamble por votación (*Voting*) ni un *Stacking* de predicciones.
-
-Optuna optimiza por separado las variantes de XGBoost, utilizando PR-AUC (Average Precision) como objetivo. Se ejecutan 10 pruebas (*trials*) por modelo. Isolation Forest se entrena y evalúa por separado. Para el entrenamiento de XGBoost híbrido, las señales IF de entrenamiento se generan *out-of-fold* para evitar utilizar predicciones in-sample.
-
-La evaluación reserva una partición final independiente. La calibración de umbrales se realiza con una partición separada del conjunto de desarrollo; la validación final no se utiliza para optimizar hiperparámetros ni seleccionar umbrales.
-
-## Resultados de referencia
-
-En la evaluación final documentada para este proyecto, XGBoost completo obtuvo:
-
-- **PR-AUC:** 0.7369
-- **ROC-AUC:** 0.9525
-- **Recall:** 0.7917 (umbral diagnóstico de 0.50)
-- **Brier Score:** 0.040158
-
-También se evaluaron las variantes estrictas de XGBoost y el detector Isolation Forest independiente. La comparación económica se realizó con umbrales calibrados y una política de acciones operativas; los resultados completos, costos y análisis de estabilidad deben consultarse en el informe y en los archivos exportados por el Notebook 2.
-
-Estos resultados corresponden a la validación del experimento documentado y no deben interpretarse como una garantía de desempeño en producción. Cualquier reejecución, cambio de datos, entorno o partición puede producir resultados distintos.
-
-## Artefactos y reproducibilidad
-
-- `artifacts_preprocesamiento/metadata.json` registra metadatos y listas de variables utilizadas.
-- `artifacts_preprocesamiento/` contiene el conjunto procesado y resultados de EDA.
-- `artifacts_modelado/modelos_finales/` contiene el paquete de modelos, resultados de validación y metadatos.
-- `artifacts_modelado/analisis_complementario/` contiene salidas de SHAP, calibración, Brier Score, ganancias y Lift.
-- `artifacts_modelado/analisis_complementario_shap/` contiene los resultados del análisis SHAP complementario.
-
-Los análisis SHAP utilizan muestras reproducibles para hacer viable la interpretación. Sus rankings e importancias son descriptivos y no demuestran causalidad.
-
-## Consideraciones para GitHub
-
-El dataset original y algunos artefactos derivados pueden superar el límite de tamaño de archivos individuales de GitHub. Mantén fuera del control de versiones los ZIP/CSV originales y los archivos procesados de gran tamaño que puedan exceder ese límite. Por ejemplo, si `df_modeling.pkl` se genera localmente y supera 100 MB, añade esta regla a `.gitignore`:
-
-```gitignore
-00_Datasets/*.zip
-00_Datasets/*.csv
-artifacts_preprocesamiento/*.pkl
-artifacts_preprocesamiento/*.parquet
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-En ese caso, cada persona que clone el repositorio deberá descargar el dataset por separado y ejecutar el Notebook 1 para regenerar los artefactos de preprocesamiento antes de ejecutar el Notebook 2. Conserva los modelos y resultados pequeños que sí se deseen compartir, siempre que no contengan datos sensibles ni archivos excesivamente grandes.
+Inicio de Jupyter:
 
-## Limitaciones
+```bash
+jupyter lab
+```
 
-- El conjunto de datos corresponde al contexto y periodo de IEEE-CIS; los patrones no necesariamente representan el comportamiento actual de todas las operaciones de Izipay.
-- Las asociaciones descriptivas y las explicaciones SHAP no implican causalidad.
-- Isolation Forest produce puntuaciones de anomalía, no probabilidades calibradas de fraude; por ello, no se interpreta su score como equivalente directo a una probabilidad.
-- Los costos y umbrales utilizados responden a los supuestos económicos documentados en el informe. Deben revisarse antes de una aplicación operativa real.
-- El proyecto es un ejercicio académico/analítico y no constituye por sí solo un sistema de decisión productivo.
+**Importante sobre reproducibilidad:** los artefactos `.joblib` y `.pkl` pueden depender de las versiones de scikit-learn, XGBoost, pandas y NumPy con las que fueron generados. Los rangos de `requirements.txt` no garantizan por sí solos compatibilidad binaria con artefactos ya serializados. Para reproducir exactamente los resultados, se debe conservar el entorno original o registrar sus versiones mediante `pip freeze` en el equipo donde se ejecutó el proyecto.
 
-## Autoría y contexto académico
+## 5. Orden de ejecución
 
-Proyecto Integrador — Detección de Fraude Financiero con IEEE-CIS Fraud Detection, con evaluación analítica y económica aplicada al contexto de Izipay.
+Para reconstruir el experimento desde los datos:
+
+| Orden | Notebook | Función |
+|---:|---|---|
+| 1 | `01_Preprocesamiento.ipynb` | Carga, integración, EDA, limpieza, selección de variables y particiones. |
+| 2 | `02_Modelado.ipynb` | Entrenamiento, ajuste de hiperparámetros, evaluación y persistencia de modelos. |
+| 3 | `03_Interpretabilidad_y_analisis_operativo.ipynb` | Métricas complementarias, calibración descriptiva, ganancia y lift. |
+| 4 | `04_Interpretabilidad_SHAP_complementaria_.ipynb` | Explicabilidad global, por clase y análisis de casos. |
+| 5 | `05_Calibracion_Probabilistica.ipynb` | Ajuste de Platt e Isotonic con calibración y exportación de probabilidades raw/calibradas. |
+| 6 | `06_Evaluacion_Economica_Calibrada.ipynb` | Optimización de umbrales en calibración y evaluación económica en validación. |
+| 7 | `07_Sensibilidad_Economica_y_Restricciones_OTP.ipynb` | Sensibilidad de costos y restricciones operativas. |
+
+Los notebooks 3 y 4 consumen artefactos generados por el notebook 2. Los notebooks 5–7 también consumen artefactos persistidos y, por tanto, pueden ejecutarse de forma independiente si esos artefactos existen y son compatibles con el entorno.
+
+No es necesario volver a entrenar modelos para ejecutar los notebooks 5, 6 y 7 si los artefactos de modelamiento ya están disponibles.
+
+## 6. Protocolo experimental
+
+La partición aleatoria estratificada utilizada en el experimento es:
+
+- Entrenamiento efectivo: 56.25% del total.
+- Calibración: 18.75%.
+- Validación final: 25%.
+
+Los conjuntos son disjuntos y mantienen aproximadamente la prevalencia de fraude del dataset. La validación final no se utiliza para ajustar los modelos base ni los calibradores. Los umbrales económicos se seleccionan con calibración y se aplican sin cambios a validación.
+
+**Limitación:** no se realizó validación temporal en la versión final del proyecto. Por tanto, los resultados estiman desempeño sobre una partición aleatoria estratificada y no demuestran generalización a periodos futuros.
+
+## 7. Resultados principales
+
+En la validación aleatoria final, los resultados de discriminación de los modelos base fueron:
+
+| Modelo | Average Precision (AP) | ROC-AUC |
+|---|---:|---:|
+| XGBoost completo | 0.7340 | 0.9521 |
+| XGBoost estricto sin IF | 0.6649 | 0.9363 |
+| XGBoost estricto + IF | 0.6640 | 0.9354 |
+
+La calibración post-hoc mejora Brier Score y Brier Skill Score frente a las probabilidades raw. La calibración no implica necesariamente menor costo económico: las decisiones dependen también de los umbrales y de la función de costos.
+
+La evaluación económica y la sensibilidad deben interpretarse como simulaciones condicionadas a los supuestos documentados en el código. No representan ahorros reales o proyectados oficialmente para Izipay.
+
+## 8. Artefactos importantes
+
+- Modelos y evaluación: `artifacts_modelado/modelos_finales/`.
+- Métricas y resultados EDA: `artifacts_preprocesamiento/tablas_eda/`.
+- Figuras EDA: `artifacts_preprocesamiento/graficos_eda/`.
+- SHAP: `artifacts_modelado/analisis_complementario_shap/`.
+- Calibración: `artifacts_modelado/calibracion_probabilistica/`.
+- Evaluación económica: `artifacts_modelado/evaluacion_economica_calibrada/`.
+- Sensibilidad y restricciones: `artifacts_modelado/sensibilidad_restricciones/`.
+
+Los CSV generados por los notebooks 5–7 son la fuente primaria para las tablas de calibración, costos y sensibilidad de la versión final. No mezclar con CSV antiguos generados por el notebook 2.
+
+## 9. Consideraciones y limitaciones
+
+1. El dataset es público y anonimizado; las variables no representan necesariamente los campos disponibles en los sistemas reales de Izipay.
+2. La prevalencia de fraude y los resultados dependen del dataset y de la partición experimental.
+3. El costo económico depende de supuestos de MDR, revisión, churn, OTP, multas, alertas, contracargos y tipo de cambio.
+4. La variable `TransactionAmt` se utiliza en el cálculo de contracargos según la implementación del proyecto. La moneda debe tratarse conforme a la documentación del dataset; no atribuirla a Izipay.
+5. Las restricciones de OTP y falsos bloqueos evaluadas son escenarios ilustrativos, no límites operativos confirmados.
+6. Los umbrales se optimizan mediante una búsqueda discreta/aproximada; no se garantiza el óptimo global continuo.
+7. No se realizó validación temporal.
+8. La evaluación no equivale a una prueba en producción ni sustituye un piloto con datos, costos, capacidad y reglas reales del negocio.
+
+## 10. Referencias y atribución
+
+- IEEE-CIS Fraud Detection. Kaggle competition dataset: https://www.kaggle.com/competitions/ieee-fraud-detection
+- Documentación de las bibliotecas empleadas: pandas, NumPy, scikit-learn, XGBoost, Optuna, Matplotlib, Seaborn y Joblib.
+
+---
+
+**Uso académico.** Este repositorio documenta un experimento de modelamiento y evaluación de políticas de detección de fraude. Cualquier aplicación real requiere validación con datos, costos, restricciones operativas, controles de riesgo y requisitos regulatorios propios de la organización.
